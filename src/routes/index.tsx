@@ -1,96 +1,602 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, ArrowRight, ArrowDown, ArrowUp, Download, Github, Linkedin, Mail, Menu, X, Sparkles, Brain, Code2, Layers3, Terminal, GraduationCap, Trophy, Award, BriefcaseBusiness, Cpu, ScanLine, ChartNoAxesCombined, Database, Check, ExternalLink, Send, CircleDot, Network } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { projects, skillGroups, education, linkedinUrl, resumeUrl, githubUrl } from '@/lib/portfolio-data';
-import brainScan from '@/assets/brain-scan.jpg';
+import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ArrowDown,
+  ArrowUp,
+  Download,
+  Github,
+  Linkedin,
+  Mail,
+  Menu,
+  X,
+  Sparkles,
+  Brain,
+  Code2,
+  Layers3,
+  GraduationCap,
+  Trophy,
+  Award,
+  BriefcaseBusiness,
+  Check,
+  Plus,
+  MoveHorizontal,
+  Pause,
+  Play,
+  ChevronDown,
+  Copy,
+  Mouse,
+  Terminal,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  projects,
+  skillGroups,
+  education,
+  linkedinUrl,
+  resumeUrl,
+  githubUrl,
+  interests,
+  experience,
+  achievements,
+  email,
+} from "@/lib/portfolio-data";
+import { ProjectVisual } from "@/components/project-visual";
 
-const NeuralScene = lazy(() => import('@/components/neural-scene'));
-const navItems = ['About', 'Skills', 'Experience', 'Projects', 'Achievements'];
-const interests = ['Artificial Intelligence', 'Machine Learning', 'Deep Learning', 'Computer Vision', 'Medical AI', 'Generative AI', 'Large Language Models', 'RAG', 'AI Agents', 'Prompt Engineering'];
-const techs = ['Python', 'TensorFlow', 'PyTorch', 'LangChain', 'GitHub', 'OpenCV', 'Pandas', 'NumPy', 'Scikit-learn', 'Streamlit', 'HuggingFace'];
-export const Route = createFileRoute('/')({
-  head: () => ({ meta: [
-    { title: 'Pranavi Mallareddy — AI & Machine Learning Engineer' },
-    { name: 'description', content: 'Explore Pranavi Mallareddy’s work in artificial intelligence, deep learning, computer vision and generative AI. Intelligent solutions. Real-world impact.' },
-    { property: 'og:title', content: 'Pranavi Mallareddy — AI & Machine Learning Engineer' },
-    { property: 'og:description', content: 'Intelligent solutions. Real-world impact. Explore projects, experience and research in AI and machine learning.' },
-    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
-  ], scripts: [{ type: 'application/ld+json', children: JSON.stringify({ '@context': 'https://schema.org', '@type': 'Person', name: 'Pranavi Mallareddy', jobTitle: 'AI & Machine Learning Engineer', alumniOf: { '@type': 'CollegeOrUniversity', name: 'MVSR Engineering College' }, knowsAbout: interests }) }] }),
+const NeuralScene = lazy(() => import("@/components/neural-scene"));
+const navigation = ["Home", "Projects", "About", "Skills", "Experience", "Awards"];
+const title = "Pranavi Mallareddy — AI & Machine Learning Engineer";
+const description =
+  "Explore Pranavi Mallareddy’s AI projects, from contract extraction with RAG to brain tumor segmentation with computer vision.";
+const external = { target: "_blank", rel: "noopener noreferrer" };
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "theme-color", content: "#050810" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name: "Pranavi Mallareddy",
+          jobTitle: "AI & Machine Learning Engineer",
+          alumniOf: { "@type": "CollegeOrUniversity", name: "MVSR Engineering College" },
+          knowsAbout: interests,
+          sameAs: [githubUrl, linkedinUrl],
+        }),
+      },
+    ],
+  }),
   component: Portfolio,
 });
 
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const reduced = useReducedMotion();
-  return <motion.div initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.65 }} className={className}>{children}</motion.div>;
+function Logo() {
+  return (
+    <a className="brand" href="#home" aria-label="Pranavi Mallareddy home">
+      <svg viewBox="0 0 64 36" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          d="M1 33 7 3h14a10 10 0 0 1 0 20H11L9 33zM12 16h8a3 3 0 0 0 0-6h-7Z"
+        />
+        <path d="M26 33 32 3h7l5 14L55 3h8l-6 30h-8l3-16-10 12-5-12-3 16Z" />
+      </svg>
+      <i />
+    </a>
+  );
 }
-function SectionHeading({ number, eyebrow, title, description }: { number: string; eyebrow: string; title: string; description?: string }) {
-  return <Reveal className="section-heading"><div className="eyebrow"><span>{number}</span> {eyebrow}</div><h2>{title}</h2>{description && <p>{description}</p>}</Reveal>;
-}
-function TypingRole() {
-  const roles = ['AI Engineer', 'ML Engineer', 'Deep Learning Developer', 'Generative AI Enthusiast', 'Prompt Engineer'];
-  const [text, setText] = useState('AI Engineer');
+
+function Header() {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState("home");
+  const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    let role = 0, count = (roles[0] ?? 'AI Engineer').length, deleting = true, timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      if (deleting) { count--; if (count === 0) { deleting = false; role = (role + 1) % roles.length; } }
-      else { count++; if (count === (roles[role] ?? 'AI Engineer').length) deleting = true; }
-      setText((roles[role] ?? 'AI Engineer').slice(0, count));
-      timer = setTimeout(tick, count === (roles[role] ?? 'AI Engineer').length ? 2400 : count === 0 ? 350 : deleting ? 45 : 85);
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main > section"));
+    const scroll = () => {
+      let current = "home";
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= window.innerHeight * 0.33) current = section.id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2)
+        current = "contact";
+      setActive(current);
     };
-    timer = setTimeout(tick, 2500); return () => clearTimeout(timer);
+    scroll();
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => window.removeEventListener("scroll", scroll);
   }, []);
-  return <span className="typing-role">{text}<span className="type-cursor" /></span>;
+  return (
+    <header
+      className="site-header"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("a")) setOpen(false);
+      }}
+    >
+      <div className="wrap nav-bar">
+        <Logo />
+        <button
+          className="mobile-toggle"
+          ref={toggle}
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="main-nav"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="main-nav" className={open ? "open" : ""} aria-label="Main">
+          {navigation.map((name) => {
+            const id = name === "Awards" ? "achievements" : name.toLowerCase();
+            return (
+              <a key={id} href={"#" + id} aria-current={id === active ? "location" : undefined}>
+                {name}
+              </a>
+            );
+          })}
+        </nav>
+        <a className="button talk" href="#contact">
+          Let’s talk <ArrowUpRight />
+        </a>
+      </div>
+    </header>
+  );
 }
-function Counter({ value, suffix = '' }: { value: number; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null); const [count, setCount] = useState(0);
-  useEffect(() => { const el = ref.current; if (!el) return; const observer = new IntersectionObserver(([entry]) => { if (!entry?.isIntersecting) return; observer.disconnect(); let start: number; const step = (now: number) => { if (!start) start = now; const progress = Math.min((now - start) / 1400, 1); setCount(Math.round(value * (1 - Math.pow(1 - progress, 3)))); if (progress < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); observer.observe(el); return () => observer.disconnect(); }, [value]);
-  return <span ref={ref}>{count}{suffix}</span>;
+
+function Socials() {
+  return (
+    <div className="socials">
+      <a href={githubUrl} {...external} aria-label="GitHub">
+        <Github />
+      </a>
+      <a href={linkedinUrl} {...external} aria-label="LinkedIn">
+        <Linkedin />
+      </a>
+      <a href={"mailto:" + email} aria-label="Email Pranavi">
+        <Mail />
+      </a>
+    </div>
+  );
 }
-function ProjectVisual({ id }: { id: string }) {
-  const [selected, setSelected] = useState(1);
-  if (id === 'brain') return <div className="project-visual brain-visual"><img src={brainScan} alt="Illustrative MRI scan with highlighted tumor segmentation" width={1024} height={768} loading="lazy" /><span className="visual-label"><ScanLine size={12} /> MRI SEGMENTATION</span><div className="scan-line" /><span className="image-note">Illustrative visualization</span></div>;
-  if (id === 'crime') return <div className="project-visual chart-visual"><div className="visual-top"><span><CircleDot size={12} /> CATEGORY DISTRIBUTION</span><span>20k+ records</span></div><div className="chart-bars">{[42, 70, 53, 87, 62, 78, 45, 58, 92, 66, 80, 54].map((height, index) => <Button variant="ghost" key={index} className={`chart-bar bar-${height} ${selected === index ? 'selected' : ''}`} aria-label={`Inspect sample category ${index + 1}`} onClick={() => setSelected(index)} />)}</div><div className="chart-baseline"><span>Category {selected + 1}</span><span>Illustrative distribution</span></div><div className="chart-stat"><span>MODEL ACCURACY</span><strong>97<span>%</span></strong><div className="tiny-trend">↗ Random Forest + KNN</div></div></div>;
-  return <div className="project-visual dashboard-visual"><div className="visual-top"><span><Database size={12} /> BUSINESS OVERVIEW</span><span>Analytics</span></div><div className="dashboard-metrics"><div><span>Sales analysis</span><strong>Performance <span>↗</span></strong></div><div><span>Inventory</span><strong>Optimized <span>✓</span></strong></div></div><div className="dashboard-chart"><svg viewBox="0 0 350 90" role="img" aria-label="Illustrative sales trend chart"><path className="chart-grid" d="M0 20H350 M0 45H350 M0 70H350"/><path className="trend-area" d="M0 75 L25 67 L50 72 L75 49 L100 56 L125 39 L150 45 L175 24 L200 36 L225 22 L250 29 L275 10 L300 18 L325 7 L350 13 L350 90 L0 90Z"/><path className="trend-line" d="M0 75 L25 67 L50 72 L75 49 L100 56 L125 39 L150 45 L175 24 L200 36 L225 22 L250 29 L275 10 L300 18 L325 7 L350 13"/></svg></div><div className="chart-baseline"><span>Sales & inventory insights</span><span>Illustrative dashboard</span></div></div>;
+
+function Artwork() {
+  const [paused, setPaused] = useState(true);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPaused(motion.matches);
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+  return (
+    <div className={ready ? "artwork ready" : "artwork"}>
+      <div className="sky" aria-hidden="true" />
+      <div className="orbit orbit-one" aria-hidden="true">
+        <i />
+        <i />
+      </div>
+      <div className="orbit orbit-two" aria-hidden="true">
+        <i />
+      </div>
+      <div className="art-frame">
+        <img
+          className="poster"
+          src="/flow.webp"
+          alt=""
+          width="950"
+          height="950"
+          fetchPriority="high"
+        />
+        <Suspense fallback={null}>
+          <NeuralScene paused={paused} onReady={onReady} />
+        </Suspense>
+      </div>
+      {ready && (
+        <div className="art-controls">
+          <span>
+            <MoveHorizontal size={17} /> Drag to rotate
+          </span>
+          <button
+            aria-label={paused ? "Play animation" : "Pause animation"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <section id="home" className="hero">
+      <div className="wrap hero-inner">
+        <div className="intro">
+          <span className="status">
+            <i />
+            Open to opportunities
+          </span>
+          <h1>
+            Pranavi <br />
+            <span>Mallareddy.</span>
+          </h1>
+          <p className="role">
+            <Terminal aria-hidden="true" />
+            AI &amp; Machine Learning Engineer
+          </p>
+          <p className="summary-copy">
+            I build AI tools that find clauses in contracts, detect tumors in MRI scans, and turn
+            complex data into clear answers.
+          </p>
+          <div className="actions">
+            <a className="button primary" href="#projects">
+              View projects <ArrowDown />
+            </a>
+            <a className="button" href={resumeUrl} download>
+              <Download />
+              Download résumé
+            </a>
+          </div>
+          <Socials />
+        </div>
+        <Artwork />
+        <a href="#projects" className="scroll-hint">
+          <Mouse size={17} />
+          Scroll to explore
+          <ArrowDown size={13} />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Heading({ label, children }: { label: string; children: string }) {
+  return (
+    <div className="heading">
+      <div className="eyebrow">{label}</div>
+      <h2>
+        {children}
+        <span>.</span>
+      </h2>
+    </div>
+  );
+}
+
+function Tags({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="tags">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Projects() {
+  return (
+    <section className="section wrap" id="projects">
+      <div className="section-line">
+        <Heading label="Portfolio">Selected projects</Heading>
+        <a href={githubUrl + "?tab=repositories"} {...external} className="text-link">
+          <Github size={17} />
+          More on GitHub
+          <ArrowUpRight size={16} />
+        </a>
+      </div>
+      <div className="projects">
+        {projects.map((project) => {
+          const featured = project.id === "contract";
+          const action = featured
+            ? "View live app"
+            : project.id === "business"
+              ? "View code"
+              : "View project";
+          return (
+            <article className={featured ? "project featured" : "project"} key={project.id}>
+              <ProjectVisual id={project.id} />
+              <div className="project-copy">
+                <div className="category">
+                  {featured ? (
+                    <>
+                      <Sparkles size={15} />
+                      Featured project<span> / </span>
+                      {project.date}
+                    </>
+                  ) : (
+                    project.category
+                  )}
+                </div>
+                <h3>{project.title}</h3>
+                <p>{project.description}</p>
+                <Tags items={featured ? project.tags : project.tags.slice(0, 4)} />
+                <div className="project-actions">
+                  <a
+                    href={project.link}
+                    {...external}
+                    className={featured ? "button primary" : "text-link"}
+                  >
+                    {action}
+                    <ArrowUpRight size={17} />
+                  </a>
+                  <Dialog>
+                    <DialogTrigger
+                      className="text-link details-link"
+                      aria-label={"Details for " + project.title}
+                    >
+                      Details <Plus size={16} />
+                    </DialogTrigger>
+                    <DialogContent className="project-dialog">
+                      <div className="category">
+                        {project.category}
+                        {featured && " / " + project.date}
+                      </div>
+                      <DialogTitle className="dialog-title">{project.title}</DialogTitle>
+                      <DialogDescription className="dialog-description">
+                        {project.detail}
+                      </DialogDescription>
+                      <ul className="outcomes">
+                        {project.outcomes.map((outcome) => (
+                          <li key={outcome}>
+                            <Check size={16} />
+                            {outcome}
+                          </li>
+                        ))}
+                      </ul>
+                      <Tags items={project.tags} />
+                      <a className="button primary" href={project.link} {...external}>
+                        {action}
+                        <ArrowUpRight />
+                      </a>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section className="section wrap" id="about">
+      <div className="bio">
+        <div>
+          <Heading label="About me">Hi, I’m Pranavi</Heading>
+          <p>
+            I studied computer science with a focus on data science at MVSR Engineering College. I
+            like working at the intersection of <strong>computer vision</strong> and{" "}
+            <strong>generative AI</strong>.
+          </p>
+          <p>
+            My projects start with a question. Can a model outline a tumor in an MRI? Can a reader
+            find a renewal clause without going through an entire contract? Those questions shape
+            how I choose a model and design the interface around it.
+          </p>
+          <details id="research">
+            <summary>
+              Research interests <ChevronDown size={18} />
+            </summary>
+            <Tags items={interests} />
+          </details>
+        </div>
+        <div className="education">
+          <h3>
+            <GraduationCap />
+            Education
+          </h3>
+          <div className="school">
+            <div>
+              <h4>MVSR Engineering College</h4>
+              <p>Computer Science (Data Science) · 2022–2026</p>
+            </div>
+            <strong>
+              9.60<small>CGPA</small>
+            </strong>
+          </div>
+          {education.map((item) => (
+            <div key={item.level} className="school">
+              <div>
+                <h4>{item.school}</h4>
+                <p>
+                  {item.level} · {item.place}
+                </p>
+              </div>
+              <strong>
+                {item.score}
+                <small>CGPA</small>
+              </strong>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="stats">
+        {[
+          [projects.length, "Featured projects"],
+          [experience.length, "Internships"],
+          [achievements.length, "Achievements"],
+          ["20+", "Technologies explored"],
+        ].map(([n, label]) => (
+          <div key={label}>
+            <strong>{n}</strong>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Skills() {
+  return (
+    <section id="skills" className="section wrap split">
+      <Heading label="Skills">My toolkit</Heading>
+      <div className="toolkit">
+        {skillGroups.map((group, i) => {
+          const Icon = [Sparkles, Code2, Brain, Layers3][i] ?? Code2;
+          return (
+            <div key={group.title}>
+              <h3>
+                <Icon />
+                {group.title}
+              </h3>
+              <Tags items={group.items} />
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Experience() {
+  return (
+    <section id="experience" className="section wrap split">
+      <Heading label="Internships">Experience</Heading>
+      <div className="timeline">
+        {experience.map(({ title, organization, date, detail }) => (
+          <article key={title}>
+            <div className="category">
+              <BriefcaseBusiness size={15} />
+              {date}
+            </div>
+            <h3>{title}</h3>
+            <h4>{organization}</h4>
+            <p>{detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Awards() {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section id="achievements" className="section wrap">
+      <Heading label="Achievements">Awards &amp; recognition</Heading>
+      <ul id="honors" className="honors">
+        {achievements.slice(0, expanded ? achievements.length : 4).map(([name, award], i) => {
+          const Icon = i === 0 ? GraduationCap : i % 2 ? Trophy : Award;
+          return (
+            <li key={name}>
+              <Icon />
+              <div>
+                <h3>{name}</h3>
+                <p>{award}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        className="text-link more"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        aria-controls="honors"
+      >
+        {expanded ? "Show fewer awards" : `View all ${achievements.length} awards`}
+        <ChevronDown size={17} />
+      </button>
+    </section>
+  );
+}
+
+function Contact() {
+  const [copyStatus, setStatus] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setStatus("Email copied");
+    } catch {
+      setStatus("Select the address to copy it manually.");
+    }
+  };
+  return (
+    <section id="contact" className="contact">
+      <div className="wrap">
+        <span className="status">
+          <i />
+          Open to opportunities
+        </span>
+        <h2>
+          Let’s <span>talk.</span>
+        </h2>
+        <p>Have an AI project, research opportunity or role in mind?</p>
+        <div className="email">
+          <a href={"mailto:" + email}>
+            {email}
+            <ArrowUpRight />
+          </a>
+          <button aria-label="Copy email address" title="Copy email address" onClick={copy}>
+            {copyStatus === "Email copied" ? <Check /> : <Copy />}
+          </button>
+        </div>
+        <span className="copy-status" role="status">
+          {copyStatus}
+        </span>
+        <div className="actions">
+          <a href={linkedinUrl} {...external} className="button">
+            <Linkedin />
+            LinkedIn
+          </a>
+          <a href={resumeUrl} download className="button">
+            <Download />
+            Résumé
+          </a>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function Portfolio() {
-  const [menu, setMenu] = useState(false);
-  const [modal, setModal] = useState<string | null>(null);
-  const [activeTech, setActiveTech] = useState('Python');
-  const [formStatus, setFormStatus] = useState('');
-  const [showTop, setShowTop] = useState(false);
-  const { scrollYProgress } = useScroll();
-  const progress = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
-  const selectedProject = projects.find(p => p.id === modal);
-  useEffect(() => { const scroll = () => setShowTop(window.scrollY > 600); window.addEventListener('scroll', scroll); return () => window.removeEventListener('scroll', scroll); }, []);
-  useEffect(() => { if (!modal) return; const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setModal(null); }; document.addEventListener('keydown', key); const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', key); document.body.style.overflow = old; }; }, [modal]);
-  const go = (id: string) => { document.getElementById(id.toLowerCase())?.scrollIntoView({ behavior: 'smooth' }); setMenu(false); };
-  return <div className="portfolio">
-    <motion.div className="scroll-progress" style={{ width: progress }} />
-    <header className="site-header"><a href="#" className="monogram" aria-label="Pranavi Mallareddy home">p<span>m</span><i>.</i></a><nav className="desktop-nav" aria-label="Main navigation">{navItems.map(item => <a key={item} href={`#${item.toLowerCase()}`}>{item}</a>)}</nav><div className="header-actions"><Button variant="outline" className="header-contact" onClick={() => go('contact')}>Let's talk <ArrowUpRight /></Button><Button variant="ghost" size="icon" className="mobile-menu" aria-label={menu ? 'Close navigation' : 'Open navigation'} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</Button></div></header>
-    {menu && <nav className="mobile-nav" aria-label="Mobile navigation">{[...navItems, 'Contact'].map(item => <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenu(false)}>{item}<ArrowUpRight size={16} /></a>)}</nav>}
-    <main>
-      <section className="hero" id="home">
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="hero-content"><Reveal><div className="availability"><span /> OPEN TO OPPORTUNITIES</div><p className="hello">Hi, I'm</p><h1>Pranavi<br /><span>Mallareddy<span className="name-dot">.</span></span></h1><div className="role-line"><span className="role-dash" /><TypingRole /></div><p className="hero-description">I build intelligent AI solutions using Machine Learning, Deep Learning, Computer Vision, Large Language Models, and Generative AI to solve real-world problems.</p><div className="hero-buttons"><Button className="primary-button" onClick={() => go('projects')}>View Projects <ArrowUpRight /></Button><Button asChild variant="outline"><a href={resumeUrl} download="Pranavi_Mallareddy_Resume.pdf"><Download /> Download Resume</a></Button></div><div className="hero-socials"><Button asChild variant="ghost" size="icon" aria-label="GitHub profile"><a href={githubUrl} target="_blank" rel="noopener noreferrer"><Github /></a></Button><Button asChild variant="ghost" size="icon" aria-label="LinkedIn profile"><a href={linkedinUrl} target="_blank" rel="noopener noreferrer"><Linkedin /></a></Button><Button variant="ghost" size="icon" aria-label="Contact me" onClick={() => go('contact')}><Mail /></Button><span className="social-divider" /><span>Intelligent solutions. Real-world impact.</span></div></Reveal></div>
-        <div className="hero-art"><Suspense fallback={<div className="scene-loading"><Network /></div>}><NeuralScene /></Suspense><motion.div className="floating-label label-ai" animate={{ y: [0, -9, 0] }} transition={{ duration: 5, repeat: Infinity }}><Brain /><div><span>ARTIFICIAL INTELLIGENCE</span><strong>Turning ideas into intelligence</strong></div></motion.div><motion.div className="floating-label label-code" animate={{ y: [0, 9, 0] }} transition={{ duration: 6, repeat: Infinity }}><Code2 /><span>Built to make an impact.</span></motion.div><span className="orbit-caption">LEARNING. BUILDING. EVOLVING.</span></div>
-        <div className="hero-bottom"><a href="#about"><span className="scroll-mouse" /> Scroll to explore <ArrowDown size={13} /></a><span><span className="small-dot" /> POWERED BY CURIOSITY</span></div>
-      </section>
-      <div className="expertise-strip"><span>AT THE INTERSECTION OF</span><div><Brain /> Artificial Intelligence</div><i /><div><Network /> Machine Learning</div><i /><div><ScanLine /> Computer Vision</div><i /><div><Sparkles /> Generative AI</div></div>
-      <section id="about" className="section about-section"><SectionHeading number="01" eyebrow="THE PERSON BEHIND THE MODELS" title="Curiosity, engineered into impact." /><div className="about-grid"><Reveal className="about-copy"><p>I'm Pranavi, an AI & Machine Learning Engineer driven by a simple question: <span>what can we make possible with intelligence?</span></p><p>My interests span AI research, deep learning, computer vision, and generative AI. I enjoy connecting rigorous thinking with hands-on development to build solutions that matter.</p><div className="about-signature">Always learning. Always building.<Sparkles size={18} /></div></Reveal><Reveal className="education-panel"><div className="education-icon"><GraduationCap /></div><div><div className="eyebrow">EDUCATION</div><h3>Bachelor of Engineering</h3><p>Computer Science (Data Science)</p><span className="college">MVSR Engineering College</span><div className="education-bottom"><span>Academic excellence</span><strong>9.60 <small>CGPA</small></strong></div></div>{education.map(e => <div key={e.level} className="education-extra"><div className="eyebrow">{e.level.toUpperCase()} · {e.years}</div><h3>{e.school}</h3><p>{e.board}</p><span className="college">{e.place}</span><div className="education-bottom"><span>CGPA</span><strong>{e.score} <small>CGPA</small></strong></div></div>)}</Reveal></div></section>
-      <section id="projects" className="section projects-section"><div className="projects-heading"><SectionHeading number="02" eyebrow="SELECTED WORK" title="Built with purpose. Backed by data." description="A few explorations where curiosity meets real-world challenges." /><span className="section-side-note">04 / FEATURED PROJECTS</span></div><div className="project-grid">{projects.map((project, index) => <Reveal key={project.id} className="project-card"><ProjectVisual id={project.id} /><div className="project-body"><div className="project-category"><span>{project.category}</span><span>0{index + 1}</span></div><h3>{project.title}</h3><p>{project.description}</p><div className="tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div><div className="project-footer"><Button variant="ghost" onClick={() => setModal(project.id)}>Explore project <ArrowUpRight /></Button><Button asChild variant="ghost" size="icon" aria-label={`Open ${project.title}`}><a href={project.link} target="_blank" rel="noopener noreferrer"><ExternalLink /></a></Button></div></div></Reveal>)}</div></section>
-      <section id="skills" className="section skills-section"><SectionHeading number="03" eyebrow="MY TOOLKIT" title="The tools behind the intelligence." description="A versatile stack for taking ideas from experimentation to execution." /><div className="skill-grid">{skillGroups.map((group, index) => { const Icon = [Code2, Brain, Layers3, Terminal][index] ?? Code2; return <Reveal className="skill-card" key={group.title}><div className="skill-card-title"><span className={`skill-icon icon-${index}`}><Icon size={22} /></span><h3>{group.title}</h3></div><div className="skill-items">{group.items.map(item => <span key={item}>{item}</span>)}</div><div className="skill-activity" aria-hidden="true"><motion.span initial={{ width: 0 }} whileInView={{ width: '100%' }} viewport={{ once: true }} transition={{ duration: 1.5, delay: index * 0.1 }} /></div></Reveal>; })}</div></section>
-      <section id="experience" className="section experience-section"><SectionHeading number="04" eyebrow="LEARNING THROUGH DOING" title="Experience that shaped my thinking." /><div className="timeline"><Reveal className="timeline-item"><div className="timeline-marker"><Brain size={20} /></div><div className="timeline-main"><div className="experience-top"><div><span className="eyebrow">ARTIFICIAL INTELLIGENCE & MACHINE LEARNING</span><h3>AI-ML Virtual Internship</h3></div><span className="outline-tag">July–September 2024</span></div><p>Hands-on experience across the model development lifecycle, from preprocessing data to evaluating AI models. Applied Python and deep learning techniques to practical machine learning problems.</p><div className="tags"><span>Python</span><span>Model Development</span><span>Deep Learning</span><span>Model Evaluation</span></div></div></Reveal><Reveal className="timeline-item"><div className="timeline-marker"><BriefcaseBusiness size={20} /></div><div className="timeline-main"><div className="experience-top"><div><span className="eyebrow">WEB DEVELOPMENT & CREATIVE COMMUNICATION</span><h3>WebDev Intern – BuildMyTrip</h3></div><span className="outline-tag">May–Present</span></div><p>Developed responsive interfaces for a travel website using HTML and CSS. Created marketing posters and campaign visuals, bringing together thoughtful design and clear communication.</p><div className="tags"><span>HTML</span><span>CSS</span><span>Responsive UI</span><span>Marketing Campaigns</span></div></div></Reveal></div></section>
-      <section id="achievements" className="section achievements-section"><SectionHeading number="05" eyebrow="MILESTONES THAT MATTER" title="A little recognition. A lot of motivation." /><div className="achievement-grid">{[{ title: 'Gold Medalist', subtitle: 'Academic excellence', icon: GraduationCap }, { title: 'ReThink Ideathon', subtitle: 'Winner', icon: Trophy }, { title: 'CSI Fusion', subtitle: 'Paper Presentation Winner', icon: Award }, { title: 'Data Expo Hackathon', subtitle: 'Winner', icon: Trophy }, { title: 'GreenBiz Hackathon', subtitle: 'Top 5%', icon: Award }, { title: 'Poster Design', subtitle: '1st prize — Cloud Computing & Human-Following Robot', icon: Trophy }, { title: 'Elocution Competition', subtitle: '3rd place — State Literacy Competition', icon: Award }, { title: 'Essay Writing Competition', subtitle: '1st prize — Billion Trees for Billion People, Greenway International Foundation', icon: Trophy }].map(({ title, subtitle, icon: Icon }) => <Reveal className="achievement-item" key={title}><Icon /><span>{subtitle}</span><h3>{title}</h3></Reveal>)}</div></section>
-      <section id="research" className="section research-section"><SectionHeading number="06" eyebrow="WHAT'S NEXT" title="Exploring the edges of possibility." description="The fields that keep me curious, and the questions I'm excited to explore." /><div className="interest-list">{interests.map((interest, index) => <motion.div key={interest} className="interest-item" whileHover={{ y: -4 }}><span>{String(index + 1).padStart(2, '0')}</span>{interest}<ArrowUpRight size={16} /></motion.div>)}</div><div className="tech-section"><div><div className="eyebrow">A CONNECTED TOOLKIT</div><h3>Different tools.<br /><span>One curious mind.</span></h3><span className="tech-selected"><Cpu size={17} />{activeTech}</span></div><div className="tech-cloud">{techs.map((tech, index) => <Button variant="outline" key={tech} className={`tech-node tech-node-${index} ${activeTech === tech ? 'active' : ''}`} onClick={() => setActiveTech(tech)}>{index % 3 === 0 ? <Code2 /> : index % 3 === 1 ? <Layers3 /> : <Cpu />}{tech}</Button>)}</div></div></section>
-      <section className="stats-band" aria-label="Portfolio milestones"><div><strong><Counter value={4} /></strong><span>Featured projects</span></div><div><strong><Counter value={2} /></strong><span>Internships</span></div><div><strong><Counter value={3} /></strong><span>Competition wins</span></div><div><strong><Counter value={8} /></strong><span>Achievements</span></div><div><strong><Counter value={20} suffix="+" /></strong><span>Technologies explored</span></div></section>
-      <section id="certifications" className="section certifications-section"><SectionHeading number="07" eyebrow="CONTINUOUS LEARNING" title="Learning is a lifelong practice." /><div className="certification-grid">{['Artificial Intelligence', 'Machine Learning', 'Internships', 'Workshops'].map((cert, index) => <Reveal key={cert} className="certificate-item"><div><Award /><span>0{index + 1}</span></div><h3>{cert}</h3><p>Learning & development</p><Button variant="ghost" onClick={() => setModal('certificates')}>View credentials <ArrowUpRight /></Button></Reveal>)}</div></section>
-      <section id="contact" className="section contact-section"><div className="contact-grid"><Reveal className="contact-copy"><div className="eyebrow"><span>08</span> LET'S CONNECT</div><h2>The next great idea<br />starts with <span>a hello.</span></h2><p>Have an interesting AI challenge, a research opportunity, or a role in mind? I'd love to connect.</p><div className="contact-links"><Button asChild variant="outline"><a href={linkedinUrl} target="_blank" rel="noopener noreferrer"><Linkedin /> Connect on LinkedIn <ArrowUpRight /></a></Button><Button asChild variant="ghost"><a href={resumeUrl} download="Pranavi_Mallareddy_Resume.pdf"><Download /> Download Resume</a></Button></div><div className="contact-note"><span className="small-dot" /> Open to AI & ML opportunities</div></Reveal><Reveal className="contact-form-wrap"><form onSubmit={event => { event.preventDefault(); setFormStatus('Message delivery is not connected yet. Please check back once Pranavi’s contact details are added.'); }}><div className="form-row"><label>Name<input name="name" autoComplete="name" placeholder="Your name" required /></label><label>Email<input name="email" autoComplete="email" type="email" placeholder="you@example.com" required /></label></div><label>Subject<input name="subject" placeholder="An opportunity, an idea, a hello…" required /></label><label>Message<textarea name="message" placeholder="Tell me what you have in mind…" rows={4} required /></label><Button type="submit" className="primary-button">Send Message <Send size={16} /></Button>{formStatus && <p className="form-status" role="status">{formStatus}</p>}</form></Reveal></div></section>
-    </main>
-    <footer className="site-footer"><div className="footer-top"><a className="monogram" href="#">p<span>m</span><i>.</i></a><p>Intelligent solutions. Real-world impact.</p><div><Button asChild size="icon" variant="ghost" aria-label="GitHub"><a href={githubUrl} target="_blank" rel="noopener noreferrer"><Github /></a></Button><Button asChild size="icon" variant="ghost" aria-label="LinkedIn"><a href={linkedinUrl} target="_blank" rel="noopener noreferrer"><Linkedin /></a></Button><Button size="icon" variant="ghost" aria-label="Contact" onClick={() => go('contact')}><Mail /></Button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Pranavi Mallareddy</span><span>Built with React + TypeScript + TailwindCSS</span><span>Made with <span className="heart">♡</span> for AI Innovation</span></div></footer>
-    {showTop && <Button size="icon" variant="outline" className="back-top" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><ArrowUp /></Button>}
-    <AnimatePresence>{modal && <motion.div className="modal-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModal(null)}><motion.div initial={{ y: 20, scale: 0.98 }} animate={{ y: 0, scale: 1 }} className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><Button autoFocus size="icon" variant="ghost" aria-label="Close dialog" className="modal-close" onClick={() => setModal(null)}><X /></Button>{selectedProject ? <><div className="eyebrow">{selectedProject.category}</div><h2 id="modal-title">{selectedProject.title}</h2><ProjectVisual id={selectedProject.id} /><p>{selectedProject.detail}</p><ul>{selectedProject.outcomes.map(outcome => <li key={outcome}><Check size={16} />{outcome}</li>)}</ul><div className="modal-actions"><Button asChild variant="outline"><a href={githubUrl} target="_blank" rel="noopener noreferrer"><Github /> GitHub</a></Button><Button asChild variant="outline"><a href={selectedProject.link} target="_blank" rel="noopener noreferrer"><ExternalLink /> View Project</a></Button></div></> : <><div className="modal-symbol">{modal === 'resume' ? <Download /> : modal === 'certificates' ? <Award /> : modal === 'linkedin' ? <Linkedin /> : <Github />}</div><h2 id="modal-title">{modal === 'resume' ? 'Resume coming soon' : modal === 'certificates' ? 'Credentials coming soon' : modal === 'demo' ? 'Demo not yet linked' : `${modal === 'linkedin' ? 'LinkedIn profile' : 'GitHub repository'} not yet linked`}</h2><p>{modal === 'resume' ? 'Pranavi’s original resume has not been added yet.' : modal === 'certificates' ? 'Certificate documents and issuing organizations have not been provided yet.' : 'This link will be available once Pranavi’s verified URL is added.'}</p><Button onClick={() => { setModal(null); go('contact'); }}>Go to contact <ArrowRight /></Button></>}</motion.div></motion.div>}</AnimatePresence>
-  </div>;
+  return (
+    <>
+      <Header />
+      <main>
+        <Hero />
+        <Projects />
+        <About />
+        <Skills />
+        <Experience />
+        <Awards />
+        <Contact />
+      </main>
+      <footer className="wrap">
+        <Logo />
+        <span>© {new Date().getFullYear()} Pranavi Mallareddy</span>
+        <Socials />
+        <a href="#home" className="to-top" aria-label="Back to top">
+          <ArrowUp size={18} />
+        </a>
+      </footer>
+    </>
+  );
 }

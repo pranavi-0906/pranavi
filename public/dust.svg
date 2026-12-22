@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 710 670" fill="#9adaff">
+  <defs>
+    <pattern id="stars" width="201" height="247" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="100" r=".8" opacity=".7"/><circle cx="90" cy="141" r=".8" opacity=".4"/>
+      <circle cx="101" cy="231" r="1" opacity=".75"/><circle cx="179" cy="180" r=".6" opacity=".8"/>
+      <circle cx="159" cy="62" r="1.2" opacity=".55"/><circle cx="119" cy="84" r=".5" opacity=".55"/>
+      <circle cx="52" cy="32" r=".8" opacity=".45"/><circle cx="41" cy="190" r=".7" opacity=".4"/>
+    </pattern>
+    <path id="shine" d="M-7 0Q0 0 0 -7 Q0 0 7 0Q0 0 0 7Q0 0 -7 0"/>
+  </defs>
+  <path fill="url(#stars)" d="M0 0H710V670H0Z"/>
+  <use href="#shine" x="124" y="196"/><use href="#shine" x="545" y="96"/>
+  <use href="#shine" x="250" y="577"/><use href="#shine" x="611" y="504"/>
+</svg>
